@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HTML Тренажер</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
+  <style>
+    :root {
+      --bg-1: #fff4e6;
+      --bg-2: #e9f7ff;
+      --card: rgba(255, 255, 255, 0.9);
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-2: #2563eb;
+      --good: #15803d;
+      --bad: #b91c1c;
+      --warn: #b45309;
+      --border: #dbe4f0;
+      --shadow: 0 12px 28px rgba(15, 23, 42, 0.09);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--text);
+      position: relative;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.3), transparent 42%),
+        radial-gradient(circle at 90% 4%, rgba(16, 185, 129, 0.25), transparent 40%),
+        radial-gradient(circle at 50% 100%, rgba(59, 130, 246, 0.2), transparent 44%),
+        linear-gradient(125deg, #fff2d6 0%, #e5f4ff 45%, #e4fdf4 100%);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      width: 440px;
+      height: 440px;
+      border-radius: 50%;
+      filter: blur(42px);
+      opacity: 0.45;
+      z-index: -1;
+      pointer-events: none;
+      animation: drift 14s ease-in-out infinite;
+    }
+
+    body::before {
+      top: -120px;
+      left: -110px;
+      background: radial-gradient(circle, rgba(14, 165, 233, 0.55), rgba(14, 165, 233, 0));
+    }
+
+    body::after {
+      right: -120px;
+      bottom: -130px;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.48), rgba(16, 185, 129, 0));
+      animation-delay: -7s;
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+      background-size: 34px 34px;
+      mask-image: radial-gradient(circle at center, black 15%, transparent 80%);
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+      animation: fadeInUp 0.6s ease;
+    }
+
+    .header, .panel {
+      background: var(--card);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .header {
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .header::after {
+      content: "";
+      position: absolute;
+      right: -40px;
+      top: -40px;
+      width: 170px;
+      height: 170px;
+      background: radial-gradient(circle, rgba(37, 99, 235, 0.3), transparent 70%);
+      pointer-events: none;
+    }
+
+    .header h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+      letter-spacing: 0.2px;
+    }
+
+    .header p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 900px;
+    }
+
+    .toolbar {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    .toolbar-group {
+      background: #f8fbff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .toolbar-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      border: 1px solid #cdd9ec;
+      background: #eef4ff;
+      color: #1f3f82;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .chip:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.03);
+    }
+
+    .chip.active {
+      background: linear-gradient(120deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .chip.done {
+      box-shadow: inset 0 0 0 2px rgba(21, 128, 61, 0.4);
+    }
+
+    .stats {
+      margin: 0;
+      color: #0f3f76;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .tip {
+      margin: 8px 0 0;
+      font-size: 13px;
+      color: #4c3a00;
+      background: #fff8dc;
+      border: 1px solid #f3df9d;
+      border-radius: 10px;
+      padding: 8px 10px;
+      line-height: 1.35;
+    }
+
+    .layout {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: 1.2fr 1fr;
+    }
+
+    .panel {
+      padding: 16px;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .panel:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 34px rgba(15, 23, 42, 0.12);
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+    }
+
+    .CodeMirror {
+      min-height: 360px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.03);
+    }
+
+    .primary {
+      color: #fff;
+      background: linear-gradient(120deg, var(--accent), var(--accent-2));
+    }
+
+    .ghost {
+      background: #e6efff;
+      color: #15448b;
+    }
+
+    .next {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .random {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    iframe {
+      width: 100%;
+      height: 240px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    .lesson-name {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .task-list {
+      display: grid;
+      gap: 8px;
+      margin: 10px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .task {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: #fafcff;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      animation: fadeInUp 0.3s ease both;
+    }
+
+    .task-main {
+      display: grid;
+      gap: 4px;
+    }
+
+    .hint {
+      margin: 0;
+      font-size: 12px;
+      color: var(--warn);
+      background: #fff8e1;
+      border: 1px solid #f8e19b;
+      border-radius: 8px;
+      padding: 4px 8px;
+      width: fit-content;
+    }
+
+    .status {
+      font-weight: 700;
+      min-width: 106px;
+      text-align: center;
+      padding: 6px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    .ok { color: #fff; background: var(--good); }
+    .fail { color: #fff; background: var(--bad); }
+
+    .score {
+      margin-top: 12px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .progress-wrap {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      margin-top: 8px;
+      border: 1px solid #d5deea;
+    }
+
+    .progress {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, #10b981, #3b82f6);
+      transition: width 0.35s ease;
+    }
+
+    .win {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border: 1px solid #9ee6b6;
+      background: #ecfdf3;
+      color: #166534;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      display: none;
+      animation: pulse 0.5s ease;
+    }
+
+    .win.show { display: block; }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.98); }
+      60% { transform: scale(1.01); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes drift {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(16px, 10px, 0) scale(1.06); }
+      100% { transform: translate3d(0, 0, 0) scale(1); }
+    }
+
+    @media (max-width: 1100px) {
+      .toolbar { grid-template-columns: 1fr; }
+      .layout { grid-template-columns: 1fr; }
+      body { padding: 12px; }
+      .header h1 { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <main class="container">
+    <section class="header">
+      <h1>HTML Тренажер</h1>
+      <p>Выберите уровень и урок, пишите HTML в редакторе с подсветкой, проходите тесты и сохраняйте прогресс.</p>
+    </section>
+
+    <section class="toolbar">
+      <div class="toolbar-group">
+        <div class="toolbar-title">Сложность</div>
+        <div class="chip-row" id="levelChips"></div>
+      </div>
+      <div class="toolbar-group">
+        <div class="toolbar-title">Урок</div>
+        <div class="chip-row" id="lessonChips"></div>
+      </div>
+      <div class="toolbar-group">
+        <div class="toolbar-title">Прогресс</div>
+        <p class="stats" id="globalStats">Загрузка...</p>
+        <p class="tip" id="coachTip">Совет загружается...</p>
+      </div>
+    </section>
+
+    <section class="layout">
+      <article class="panel">
+        <h2>Редактор кода</h2>
+        <textarea id="editor"></textarea>
+        <div class="actions">
+          <button class="primary" id="runBtn">Запустить код</button>
+          <button class="ghost" id="testBtn">Проверить тесты</button>
+          <button class="ghost" id="resetBtn">Сбросить урок</button>
+          <button class="next" id="nextLessonBtn">Следующий урок</button>
+          <button class="random" id="randomLessonBtn">Случайный урок</button>
+        </div>
+      </article>
+
+      <article class="panel">
+        <h2>Предпросмотр</h2>
+        <iframe id="preview" sandbox="allow-same-origin"></iframe>
+
+        <h2 style="margin-top: 16px;">Задания</h2>
+        <p class="lesson-name" id="lessonName"></p>
+        <ul class="task-list" id="tasks"></ul>
+        <p class="score" id="score">Прогресс: 0/0</p>
+        <div class="progress-wrap" aria-hidden="true">
+          <div class="progress" id="progressBar"></div>
+        </div>
+        <div class="win" id="winBox">Урок пройден. Можно переходить дальше.</div>
+      </article>
+    </section>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+  <script>
+    const STORAGE_KEY = "html_trainer_progress_v2";
+
+    const levels = {
+      easy: "Легкий",
+      medium: "Средний",
+      hard: "Сложный"
+    };
+
+    const tips = [
+      "Сначала делайте валидную структуру: <html>, <body>, потом детали.",
+      "Если тест не проходит, проверьте атрибуты: id, for, type, href, alt.",
+      "Пишите простую разметку без лишних вложенностей, так легче отлаживать.",
+      "Добавляйте по одному тегу и сразу жмите Проверить тесты.",
+      "Семантические теги (<main>, <article>, <footer>) упрощают структуру страницы."
+    ];
+
+    const lessons = [
+      {
+        id: "basics-1",
+        level: "easy",
+        name: "Базовые теги 1",
+        starter: `<!DOCTYPE html>
+<html>
+  <body>
+    <h1>Мой заголовок</h1>
+  </body>
+</html>`,
+        checks: [
+          {
+            label: "Добавьте <p> с текстом",
+            hint: "Пример: <p>Привет</p>",
+            test(doc) {
+              const p = doc.querySelector("p");
+              return Boolean(p && p.textContent.trim().length > 0);
+            }
+          },
+          {
+            label: "Добавьте список <ul> минимум с 3 <li>",
+            hint: "Создайте три пункта списка.",
+            test(doc) {
+              const ul = doc.querySelector("ul");
+              return Boolean(ul && ul.querySelectorAll("li").length >= 3);
+            }
+          },
+          {
+            label: "Добавьте ссылку <a> с http/https",
+            hint: "href должен начинаться с https://",
+            test(doc) {
+              return Array.from(doc.querySelectorAll("a")).some((a) => /^https?:\/\//i.test(a.getAttribute("href") || ""));
+            }
+          }
+        ]
+      },
+      {
+        id: "basics-2",
+        level: "easy",
+        name: "Базовые теги 2",
+        starter: `<!DOCTYPE html>
+<html>
+  <body>
+    <h2>Раздел</h2>
+  </body>
+</html>`,
+        checks: [
+          {
+            label: "Добавьте <strong> внутри абзаца",
+            hint: "Пример: <p>Это <strong>важно</strong></p>",
+            test(doc) {
+              return Boolean(doc.querySelector("p strong"));
+            }
+          },
+          {
+            label: "Добавьте <ol> минимум с 2 пунктами",
+            hint: "Нужны минимум два <li> внутри <ol>",
+            test(doc) {
+              const ol = doc.querySelector("ol");
+              return Boolean(ol && ol.querySelectorAll("li").length >= 2);
+            }
+          },
+          {
+            label: "Добавьте горизонтальную линию <hr>",
+            hint: "Просто используйте тег <hr>",
+            test(doc) {
+              return Boolean(doc.querySelector("hr"));
+            }
+          }
+        ]
+      },
+      {
+        id: "basics-3",
+        level: "easy",
+        name: "Базовые теги 3",
+        starter: `<!DOCTYPE html>
+<html>
+  <body>
+    <h2>Мой блог</h2>
+  </body>
+</html>`,
+        checks: [
+          {
+            label: "Добавьте 2 абзаца <p>",
+            hint: "Нужно минимум два отдельных тега <p>.",
+            test(doc) {
+              return doc.querySelectorAll("p").length >= 2;
+            }
+          },
+          {
+            label: "Добавьте выделение через <em>",
+            hint: "Пример: <p><em>важный текст</em></p>",
+            test(doc) {
+              return Boolean(doc.querySelector("em"));
+            }
+          },
+          {
+            label: "Добавьте ссылку с target=\"_blank\"",
+            hint: "У ссылки должны быть href и target=\"_blank\".",
+            test(doc) {
+              return Array.from(doc.querySelectorAll("a")).some((a) =>
+                /^https?:\/\//i.test(a.getAttribute("href") || "") && a.getAttribute("target") === "_blank"
+              );
+            }
+          }
+        ]
+      },
+      {
+        id: "basics-4",
+        level: "easy",
+        name: "Базовые теги 4",
+        starter: `<!DOCTYPE html>
+<html>
+  <body>
+    <h2>Карточка</h2>
+  </body>
+</html>`,
+        checks: [
+          {
+            label: "Добавьте <div> с классом card",
+            hint: "Пример: <div class=\"card\">...</div>",
+            test(doc) {
+              return Boolean(doc.querySelector("div.card"));
+            }
+          },
+          {
+            label: "Внутри card добавьте <h3> и <p>",
+            hint: "Нужны оба тега внутри блока .card",
+            test(doc) {
+              const card = doc.querySelector("div.card");
+              return Boolean(card && card.querySelector("h3") && card.querySelector("p"));
+            }
+          },
+          {
+            label: "Добавьте <br> в любом месте",
+            hint: "Используйте тег переноса строки <br>",
+            test(doc) {
+              return Boolean(doc.querySelector("br"));
+            }
+          }
+        ]
+      },
+      {
+        id: "media-1",
+        level: "medium",
+        name: "Медиа и формы 1",
+        starter: `<!DOCTYPE html>
+<html>
+  <body>
+    <h2>Профиль</h2>
+  </body>
+</html>`,
+        checks: [
+          {
+            label: "Добавьте <img> с непустым alt",
+            hint: "Пример: <img src=\"...\" alt=\"описание\">",
+            test(doc) {
+              return Array.from(doc.querySelectorAll("img")).some((img) => (img.getAttribute("alt") || "").trim().length > 0);
+            }
+          },
+          {
+            label: "Добавьте <form> с input type=\"email\"",
+            hint: "Внутри формы нужен email input.",
+            test(doc) {
+              const form = doc.querySelector("form");
+              return Boolean(form && form.querySelector('input[type="email"]'));
+            }
+          },
+          {
+            label: "Добавьте кнопку <button> с текстом",
+            hint: "Например: <button>Отправить</button>",
+            test(doc) {
+              return Array.from(doc.querySelectorAll("button")).some((btn) => btn.textContent.trim().length > 0);
+            }
+          }
+        ]
+      },
+      {
+        id: "media-2",
+        level: "medium",
+        name: "Медиа и формы 2",
+        starter: `<!DOCTYPE html>
+<html>
+  <body>
+    <h2>Регистрация</h2>
+  </body>
+</html>`,
+        checks: [
+          {
+            label: "Добавьте <label> и свяжите с input через for/id",
+            hint: "id у input должен совпадать с for у label",
+            test(doc) {
+              return Array.from(doc.querySelectorAll("label[for]")).some((label) => {
+                const id = label.getAttribute("for");
+                return id && doc.getElementById(id);
+              });
+            }
+          },
+          {
+            label: "Добавьте input type=\"password\"",
+            hint: "В форме нужен пароль.",
+            test(doc) {
+              return Boolean(doc.querySelector('input[type="password"]'));
+            }
+          },
+          {
+            label: "Добавьте checkbox",
+            hint: "Пример: <input type=\"checkbox\">",
+            test(doc) {
+              return Boolean(doc.querySelector('input[type="checkbox"]'));
+            }
+          }
+        ]
+      },
+      {
+        id: "media-3",
+        level: "medium",
+        name: "Медиа и формы 3",
+        starter: `<!DOCTYPE html>
+<html>
+  <body>
+    <h2>Анкета участника</h2>
+  </body>
+</html>`,
+        checks: [
+          {
+            label: "Добавьте <form> с минимум 3 input",
+            hint: "Можно text, email, tel.",
+            test(doc) {
+              const form = doc.querySelector("form");
+              return Boolean(form && form.querySelectorAll("input").length >= 3);
+            }
+          },
+          {
+            label: "Добавьте <select> минимум с 2 <option>",
+            hint: "Пример: <select><option>...</option></select>",
+            test(doc) {
+              const select = doc.querySelector("select");
+              return Boolean(select && select.querySelectorAll("option").length >= 2);
+            }
+          },
+          {
+            label: "Добавьте <textarea> с placeholder",
+            hint: "Укажите непустой placeholder.",
+            test(doc) {
+              return Array.from(doc.querySelectorAll("textarea")).some((t) => (t.getAttribute("placeholder") || "").trim().length > 0);
+            }
+          }
+        ]
+      },
+      {
+        id: "media-4",
+        level: "medium",
+        name: "Медиа и формы 4",
+        starter: `<!DOCTYPE html>
+<html>
+  <body>
+    <h2>Галерея</h2>
+  </body>
+</html>`,
+        checks: [
+          {
+            label: "Добавьте 2 изображения <img>",
+            hint: "Нужно минимум два тега <img>.",
+            test(doc) {
+              return doc.querySelectorAll("img").length >= 2;
+            }
+          },
+          {
+            label: "У всех img должен быть alt",
+            hint: "Проверьте, что alt не пустой.",
+            test(doc) {
+              const imgs = Array.from(doc.querySelectorAll("img"));
+              return imgs.length > 0 && imgs.every((img) => (img.getAttribute("alt") || "").trim().length > 0);
+            }
+          },
+          {
+            label: "Добавьте кнопку отправки формы type=\"submit\"",
+            hint: "Кнопка должна быть внутри <form>.",
+            test(doc) {
+              return Boolean(doc.querySelector("form button[type=\"submit\"], form input[type=\"submit\"]"));
+            }
+          }
+        ]
+      },
+      {
+        id: "semantic-1",
+        level: "hard",
+        name: "Семантика 1",
+        starter: `<!DOCTYPE html>
+<html>
+  <body>
+    <header>
+      <h1>Учебный проект</h1>
+    </header>
+    <main></main>
+  </body>
+</html>`,
+        checks: [
+          {
+            label: "Добавьте <nav> минимум с 2 ссылками",
+            hint: "Пример: <nav><a>..</a><a>..</a></nav>",
+            test(doc) {
+              const nav = doc.querySelector("nav");
+              return Boolean(nav && nav.querySelectorAll("a").length >= 2);
+            }
+          },
+          {
+            label: "Добавьте <article> с заголовком h3",
+            hint: "Внутри article нужен <h3>",
+            test(doc) {
+              const article = doc.querySelector("article");
+              return Boolean(article && article.querySelector("h3"));
+            }
+          },
+          {
+            label: "Добавьте <footer> с текстом",
+            hint: "Пример: <footer>2026</footer>",
+            test(doc) {
+              const footer = doc.querySelector("footer");
+              return Boolean(footer && footer.textContent.trim().length > 0);
+            }
+          }
+        ]
+      },
+      {
+        id: "semantic-2",
+        level: "hard",
+        name: "Семантика 2",
+        starter: `<!DOCTYPE html>
+<html>
+  <body>
+    <main>
+      <section>
+        <h2>Отчёт</h2>
+      </section>
+    </main>
+  </body>
+</html>`,
+        checks: [
+          {
+            label: "Добавьте таблицу <table> минимум с 2 строками",
+            hint: "Нужно минимум два <tr>",
+            test(doc) {
+              const table = doc.querySelector("table");
+              return Boolean(table && table.querySelectorAll("tr").length >= 2);
+            }
+          },
+          {
+            label: "Добавьте <figure> с <figcaption>",
+            hint: "Подпись изображения или схемы.",
+            test(doc) {
+              const figure = doc.querySelector("figure");
+              return Boolean(figure && figure.querySelector("figcaption"));
+            }
+          },
+          {
+            label: "Добавьте <aside> с любым текстом",
+            hint: "Боковой блок с заметкой.",
+            test(doc) {
+              const aside = doc.querySelector("aside");
+              return Boolean(aside && aside.textContent.trim().length > 0);
+            }
+          },
+          {
+            label: "Добавьте кнопку внутри формы",
+            hint: "Сначала создайте <form>, затем <button>",
+            test(doc) {
+              return Array.from(doc.querySelectorAll("form button")).some((btn) => btn.textContent.trim().length > 0);
+            }
+          }
+        ]
+      }
+    ];
+
+    let currentLevel = "easy";
+    let currentLessonId = "basics-1";
+    let progress = loadProgress();
+
+    const editorEl = document.getElementById("editor");
+    const preview = document.getElementById("preview");
+    const tasksContainer = document.getElementById("tasks");
+    const scoreEl = document.getElementById("score");
+    const progressBar = document.getElementById("progressBar");
+    const lessonName = document.getElementById("lessonName");
+    const levelChips = document.getElementById("levelChips");
+    const lessonChips = document.getElementById("lessonChips");
+    const globalStats = document.getElementById("globalStats");
+    const coachTip = document.getElementById("coachTip");
+    const winBox = document.getElementById("winBox");
+
+    const editor = CodeMirror.fromTextArea(editorEl, {
+      mode: "htmlmixed",
+      theme: "material-darker",
+      lineNumbers: true,
+      tabSize: 2,
+      lineWrapping: true
+    });
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { completedLessons: [] };
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.completedLessons)) return { completedLessons: [] };
+        const validIds = new Set(lessons.map((l) => l.id));
+        parsed.completedLessons = parsed.completedLessons.filter((id) => validIds.has(id));
+        return parsed;
+      } catch {
+        return { completedLessons: [] };
+      }
+    }
+
+    function saveProgress() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    }
+
+    function getCurrentLesson() {
+      return lessons.find((lesson) => lesson.id === currentLessonId);
+    }
+
+    function lessonsByLevel(level) {
+      return lessons.filter((lesson) => lesson.level === level);
+    }
+
+    function renderGlobalStats() {
+      const totalLessons = lessons.length;
+      const doneLessons = progress.completedLessons.length;
+      const percent = Math.round((doneLessons / totalLessons) * 100);
+      globalStats.textContent = `Пройдено уроков: ${doneLessons}/${totalLessons} (${percent}%)`;
+    }
+
+    function showTip() {
+      const tip = tips[Math.floor(Math.random() * tips.length)];
+      coachTip.textContent = `Совет: ${tip}`;
+    }
+
+    function renderLevelChips() {
+      levelChips.innerHTML = "";
+      Object.keys(levels).forEach((level) => {
+        const btn = document.createElement("button");
+        btn.className = `chip ${level === currentLevel ? "active" : ""}`;
+        btn.textContent = levels[level];
+        btn.addEventListener("click", () => {
+          currentLevel = level;
+          const available = lessonsByLevel(currentLevel);
+          currentLessonId = available[0].id;
+          renderLevelChips();
+          renderLessonChips();
+          resetLesson();
+        });
+        levelChips.appendChild(btn);
+      });
+    }
+
+    function renderLessonChips() {
+      lessonChips.innerHTML = "";
+      lessonsByLevel(currentLevel).forEach((lesson) => {
+        const done = progress.completedLessons.includes(lesson.id);
+        const btn = document.createElement("button");
+        btn.className = `chip ${lesson.id === currentLessonId ? "active" : ""} ${done ? "done" : ""}`;
+        btn.textContent = `${lesson.name}${done ? " ✓" : ""}`;
+        btn.addEventListener("click", () => {
+          currentLessonId = lesson.id;
+          renderLessonChips();
+          resetLesson();
+        });
+        lessonChips.appendChild(btn);
+      });
+    }
+
+    function renderPreview() {
+      preview.srcdoc = editor.getValue();
+    }
+
+    function goToNextLesson() {
+      const idx = lessons.findIndex((l) => l.id === currentLessonId);
+      const next = lessons[(idx + 1) % lessons.length];
+      currentLevel = next.level;
+      currentLessonId = next.id;
+      renderLevelChips();
+      renderLessonChips();
+      resetLesson();
+    }
+
+    function goToRandomLesson() {
+      const currentId = currentLessonId;
+      let pool = lessons.filter((lesson) => lesson.id !== currentId);
+      if (pool.length === 0) pool = lessons;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      currentLevel = pick.level;
+      currentLessonId = pick.id;
+      renderLevelChips();
+      renderLessonChips();
+      showTip();
+      resetLesson();
+    }
+
+    function runTests() {
+      const lesson = getCurrentLesson();
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(editor.getValue(), "text/html");
+
+      tasksContainer.innerHTML = "";
+      let passed = 0;
+
+      lesson.checks.forEach((item, index) => {
+        const ok = item.test(doc);
+        if (ok) passed += 1;
+
+        const li = document.createElement("li");
+        li.className = "task";
+        li.style.animationDelay = `${index * 0.03}s`;
+
+        const main = document.createElement("div");
+        main.className = "task-main";
+
+        const label = document.createElement("span");
+        label.textContent = `${index + 1}. ${item.label}`;
+        main.appendChild(label);
+
+        if (!ok && item.hint) {
+          const hint = document.createElement("p");
+          hint.className = "hint";
+          hint.textContent = `Подсказка: ${item.hint}`;
+          main.appendChild(hint);
+        }
+
+        const status = document.createElement("span");
+        status.className = `status ${ok ? "ok" : "fail"}`;
+        status.textContent = ok ? "Пройдено" : "Не пройдено";
+
+        li.appendChild(main);
+        li.appendChild(status);
+        tasksContainer.appendChild(li);
+      });
+
+      const allPassed = passed === lesson.checks.length;
+      lessonName.textContent = `Урок: ${lesson.name} | Уровень: ${levels[lesson.level]}`;
+      scoreEl.textContent = `Прогресс: ${passed}/${lesson.checks.length}`;
+      progressBar.style.width = `${(passed / lesson.checks.length) * 100}%`;
+
+      if (allPassed) {
+        winBox.classList.add("show");
+        if (!progress.completedLessons.includes(lesson.id)) {
+          progress.completedLessons.push(lesson.id);
+          saveProgress();
+          renderGlobalStats();
+          renderLessonChips();
+        }
+      } else {
+        winBox.classList.remove("show");
+      }
+    }
+
+    function resetLesson() {
+      const lesson = getCurrentLesson();
+      editor.setValue(lesson.starter);
+      winBox.classList.remove("show");
+      renderPreview();
+      runTests();
+    }
+
+    document.getElementById("runBtn").addEventListener("click", renderPreview);
+
+    document.getElementById("testBtn").addEventListener("click", () => {
+      renderPreview();
+      runTests();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", resetLesson);
+    document.getElementById("nextLessonBtn").addEventListener("click", goToNextLesson);
+    document.getElementById("randomLessonBtn").addEventListener("click", goToRandomLesson);
+
+    renderGlobalStats();
+    showTip();
+    renderLevelChips();
+    renderLessonChips();
+    resetLesson();
+  </script>
+</body>
+</html>
